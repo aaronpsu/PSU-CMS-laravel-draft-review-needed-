@@ -26,6 +26,9 @@ From the repo root: `php -S localhost:8000`, then open
 
 The Faculty and Staff and Documents pages in the shared site navigation still point to the existing PHP routes. The new pages are standalone UI previews and do not replace those routes or use the prototype's localStorage or demo login.
 
+## Backend connection
+News, Announcements and Events (`client-ui/news|announcements|events`) load published content from `GET /api/public/{news,announcements,events,options}` (Laravel `PublicContentController`). `js/public-data.js` fetches once, then page scripts run via `PSU.ready.then(init)`. Start the API first: `php artisan serve --host 127.0.0.1 --port 8001`, then `php -S 127.0.0.1:8000` at the repo root. Lists are capped at 100 records per type by the admin queries they reuse. Academics, Faculty and Documents pages still use static sample data.
+
 ## Using the shared header on any page (teammates)
 ```html
 <link rel="stylesheet" href="PATH/client-ui/css/variables.css">
@@ -55,7 +58,7 @@ The existing `site_header()` / `site_footer()` in `bootstrap.php` were left unto
 
 ## Known limits / TODO
 - **Font:** Atkinson Hyperlegible Next is not in the repo. Add the `.woff2` to `assets/fonts/` and uncomment the `url()` in `css/variables.css`. Until then the fallback stack is used.
-- **Contact form is client-side only.** Nothing is emailed. Valid submissions are stored in `localStorage` (`psu.contact.submissions`) as a demo. The existing PHP handler (`index.php?contact=1`, `feedback` table) already validates name, email, subject and message; the `campus` field has no column yet.
+- **Contact form** posts to the Laravel API (`POST /api/contact-submissions`, throttled 5 per 15 min per IP) and loads campuses from `GET /api/contact/options`. Needs the API running on port 8001.
 - **"I'm not a robot" is a labelled demo checkbox, not a CAPTCHA.** Replace it with a server-verified service before production.
 - Success copy deliberately does not say a confirmation email was sent (the PDF wording does). Restore that wording once mail is connected.
 - Search controls submit to the existing `index.php?q=`; campus footer links also run that search because no campus pages exist. Social icons link to `#` until official URLs are provided.

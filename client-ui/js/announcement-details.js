@@ -42,5 +42,5 @@
     if (!others.children.length) others.appendChild(el('li', {}, [el('p', { class: 'attachment-meta', text: 'No other announcements right now.' })]));
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  PSU.ready.then(init);
 })();

@@ -40,5 +40,5 @@
     if (!latest.children.length) latest.appendChild(el('li', {}, [el('p', { class: 'attachment-meta', text: 'No other news yet.' })]));
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  PSU.ready.then(init);
 })();

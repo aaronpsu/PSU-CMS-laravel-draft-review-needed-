@@ -4,6 +4,7 @@ use App\Http\Controllers\CmsContentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomepageManagementController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SiteSettingsController;
 use App\Http\Middleware\LocalPrototypeOnly;
@@ -153,6 +154,13 @@ Route::get('/homepage/banners/{id}/image', [HomepageManagementController::class,
 Route::middleware([LocalPrototypeOnly::class, 'web'])->group(function (): void {
     Route::get('/contact/options', [MessageController::class, 'options']);
     Route::post('/contact-submissions', [MessageController::class, 'store'])->middleware('cms.json');
+});
+
+Route::prefix('public')->controller(PublicContentController::class)->group(function (): void {
+    Route::get('/options', 'options');
+    Route::get('/news', 'news');
+    Route::get('/announcements', 'announcements');
+    Route::get('/events', 'events');
 });
 
 Route::get('/public/media/{id}', [CmsContentController::class, 'publicMediaShow'])

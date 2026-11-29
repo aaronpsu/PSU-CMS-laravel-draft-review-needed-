@@ -1,6 +1,5 @@
-/* Contact Us: client-side validation and simulated submission.
-   NOTE: nothing is sent anywhere. Valid submissions are only stored in
-   localStorage ("psu.contact.submissions") to demonstrate the flow. */
+/* Contact Us: client-side validation, then POST /api/contact-submissions (Laravel).
+   The campus list comes from GET /api/contact/options. */
 (function () {
   'use strict';
 
@@ -14,6 +13,46 @@
   var leadText = document.getElementById('page-lead');
   var successTitle = document.getElementById('success-title');
 
+  var API = (location.protocol === 'https:' ? 'https:' : 'http:') + '//' + (location.hostname || '127.0.0.1') + ':8001/api';
+  var csrf = '';
+
+  function api(path, opts) {
+    return fetch(API + path, Object.assign({ credentials: 'include' }, opts)).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) {
+          var msg = body.message || 'Your message could not be sent. Please try again.';
+          if (body.errors) msg = Object.keys(body.errors).map(function (k) { return body.errors[k][0]; }).join(' ');
+          throw new Error(msg);
+        }
+        return body;
+      });
+    });
+  }
+
+  function sendToApi(payload) {
+    var token = csrf ? Promise.resolve(csrf) : api('/auth/csrf', { headers: { Accept: 'application/json' } }).then(function (b) { return (csrf = b.csrfToken || ''); });
+    return token.then(function (t) {
+      return api('/contact-submissions', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': t },
+        body: JSON.stringify(payload)
+      });
+    });
+  }
+
+  (function loadCampuses() {
+    var select = form.elements.campus;
+    api('/contact/options', { headers: { Accept: 'application/json' } }).then(function (o) {
+      if (!o.campuses || !o.campuses.length) return;
+      while (select.options.length > 1) select.remove(1);
+      o.campuses.forEach(function (c) {
+        var opt = document.createElement('option');
+        opt.value = String(c.id); opt.textContent = c.name;
+        select.appendChild(opt);
+      });
+    }).catch(function () { /* keep the built-in list; campus is then not saved */ });
+  })();
+
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var WARN_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 3.5l9.5 16.5h-19L12 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -22,7 +61,7 @@
     email: function (v) { v = v.trim(); if (!v) return 'This field is required'; if (v.length > 190 || !EMAIL_RE.test(v)) return 'Please enter a valid email address'; return ''; },
     subject: function (v) { v = v.trim(); if (!v) return 'This field is required'; if (v.length > 220) return 'Please use 220 characters or fewer'; return ''; },
     campus: function (v) { return v ? '' : 'Please select a campus or department'; },
-    message: function (v) { v = v.trim(); if (!v) return 'This field is required'; if (v.length > 5000) return 'Please use 5000 characters or fewer'; return ''; },
+    message: function (v) { v = v.trim(); if (!v) return 'This field is required'; if (v.length < 10) return 'Please write at least 10 characters'; if (v.length > 5000) return 'Please use 5000 characters or fewer'; return ''; },
     robot: function (_v, el) { return el.checked ? '' : 'Please confirm that you are not a robot'; }
   };
 
@@ -88,26 +127,28 @@
       return; // values are left untouched so the user keeps what they typed
     }
 
-    var record = {
-      name: form.elements.name.value.trim(),
+    var submit = form.querySelector('[type="submit"]');
+    if (submit) submit.disabled = true;
+    sendToApi({
+      fullName: form.elements.name.value.trim(),
       email: form.elements.email.value.trim(),
       subject: form.elements.subject.value.trim(),
-      campus: form.elements.campus.value,
-      message: form.elements.message.value.trim(),
-      submittedAt: new Date().toISOString(),
-      simulated: true
-    };
-    try {
-      var all = JSON.parse(localStorage.getItem('psu.contact.submissions') || '[]');
-      all.push(record);
-      localStorage.setItem('psu.contact.submissions', JSON.stringify(all.slice(-20)));
-    } catch (err) { /* storage unavailable: the demo still continues */ }
+      campusId: /^\d+$/.test(form.elements.campus.value) ? parseInt(form.elements.campus.value, 10) : null,
+      type: 'inquiry',
+      message: form.elements.message.value.trim()
+    }).then(showSuccess).catch(function (err) {
+      alertText.textContent = err.message || 'Your message could not be sent. Please try again.';
+      alertBox.hidden = false;
+      alertBox.focus();
+    }).then(function () { if (submit) submit.disabled = false; });
+  });
 
+  function showSuccess() {
     formSection.hidden = true;
     if (leadText) leadText.hidden = true;
     successSection.hidden = false;
     document.title = 'Message sent | Contact Us | Pangasinan State University';
     successTitle.focus();
     window.scrollTo({ top: 0 });
-  });
+  }
 })();

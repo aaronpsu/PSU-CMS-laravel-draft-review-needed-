@@ -42,7 +42,7 @@ PSU.ui = (function () {
   /* filter dropdown: the native <select>, with our own arrow */
   function fillCampusSelect(select, value) {
     cms.clear(select);
-    [CMS.config.allCampuses].concat(CMS.config.campuses).forEach(function (name) {
+    [CMS.config.allCampuses].concat(PSU.data.campuses()).forEach(function (name) {
       select.appendChild(el('option', { value: name === CMS.config.allCampuses ? '' : name, text: name }));
     });
     select.value = value || '';
@@ -112,13 +112,9 @@ PSU.ui = (function () {
   function attachmentCard(att, dateISO) {
     var ext = (att.name.split('.').pop() || att.type || 'file').toUpperCase().slice(0, 4);
     var meta = [ext, cms.formatSize(att.size), cms.formatDate(dateISO)].filter(Boolean).join(' \u00B7 ');
-    var btn = el('button', { type: 'button', class: 'psu-btn psu-btn-outline', text: 'Download' });
-    btn.addEventListener('click', function () {
-      if (!att.data) { toast('This sample file is not stored in the prototype.'); return; }
-      var link = el('a', { href: att.data, download: att.name });
-      document.body.appendChild(link); link.click(); link.remove();
-      toast('Download started.');
-    });
+    var href = att.url || att.data;
+    var btn = href ? el('a', { class: 'psu-btn psu-btn-outline', href: href, download: att.name, text: 'Download' })
+                   : el('button', { type: 'button', class: 'psu-btn psu-btn-outline', text: 'Download', disabled: 'disabled' });
     return el('div', { class: 'attachment-card' }, [
       el('span', { class: 'attachment-icon', text: ext }),
       el('div', { class: 'attachment-info' }, [el('p', { class: 'attachment-name', text: att.name }), el('p', { class: 'attachment-meta', text: meta })]),

@@ -46,5 +46,5 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  PSU.ready.then(init);
 })();
