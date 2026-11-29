@@ -6,6 +6,7 @@
   <title>Add New Announcement | PSU CMS</title>
   <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../vendor/ckeditor/ckeditor5.css">
   <link rel="stylesheet" href="../css/cms-base.css">
   <link rel="stylesheet" href="../css/cms-layout.css">
   <link rel="stylesheet" href="../css/cms-components.css">
@@ -157,18 +158,8 @@
 
           <div class="cms-field">
             <span class="cms-label" id="announcementContentLabel">Description / Content</span>
-            <div class="cms-richtext" id="announcementContentEditor">
-              <div class="cms-richtext-toolbar" role="toolbar" aria-label="Text formatting">
-                <button type="button" data-cmd="bold" aria-label="Bold">B</button>
-                <button type="button" data-cmd="italic" aria-label="Italic">I</button>
-                <button type="button" data-cmd="underline" aria-label="Underline">U</button>
-                <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">&bull; List</button>
-                <button type="button" data-cmd="insertOrderedList" aria-label="Numbered list">1. List</button>
-                <button type="button" data-cmd="link">Link</button>
-                <button type="button" data-cmd="image">Image</button>
-              </div>
-              <div class="cms-richtext-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="announcementContentLabel" data-placeholder="Enter description / content"></div>
-              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+            <div class="cms-richtext" id="announcementContentEditor" data-label="Description / Content">
+              <div class="cms-richtext-area" data-placeholder="Enter description / content"></div>
             </div>
             <p class="cms-field-error"></p>
           </div>
@@ -215,6 +206,7 @@
   <script src="../js/ui.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/api-client.js"></script>
+  <script src="../vendor/ckeditor/ckeditor5.umd.js"></script>
   <script src="../js/richtext.js"></script>
   <script src="../js/announcement-rules.js"></script>
   <script src="../js/announcements.js"></script>

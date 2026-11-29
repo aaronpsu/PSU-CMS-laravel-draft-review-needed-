@@ -1,21 +1,32 @@
 /* ==========================================================================
-   richtext.js — tiny rich-text editor (contenteditable + execCommand).
-   Buttons: Bold, Italic, Underline, bulleted list, numbered list, Link, Image.
-   Pasted content is inserted as plain text; saved HTML always goes through
-   CMS.sanitize.clean() before it is stored or shown.
-   Markup it expects: see add-news.html (.cms-richtext block).
+   richtext.js — rich-text editor, powered by CKEditor 5 (self-hosted).
+   Needs on the page, BEFORE this file:
+     <link rel="stylesheet" href="../vendor/ckeditor/ckeditor5.css">
+     <script src="../vendor/ckeditor/ckeditor5.umd.js"></script>
+   Markup it expects (see add-news.html):
+     <div class="cms-richtext" id="..." data-label="Main content">
+       <div class="cms-richtext-area" data-placeholder="..."></div>
+     </div>
+   CMS.richtext.init(root, { toolbar: 'full' | 'basic' }) returns
+     { area, getHtml, setHtml, isEmpty, focus }.
+   `area` stays the (hidden) source element: it still receives a bubbling
+   'input' event whenever the content changes, so existing form code keeps
+   working. Saved HTML always goes through CMS.sanitize.clean() before it is
+   stored or shown. If CKEditor cannot load, a plain editable box is used
+   instead so the form never becomes unusable.
    ========================================================================== */
 window.CMS = window.CMS || {};
 
 CMS.richtext = (function () {
-  var ui = CMS.ui, el = ui.el;
-  var STATE_CMDS = ['bold', 'italic', 'underline', 'insertUnorderedList', 'insertOrderedList'];
+  var ui = CMS.ui;
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  /* 'full' = news / announcements. 'basic' = no images or numbered list
+     (the homepage "About PSU" text). Only tags that sanitize.js and the
+     server allow are offered, so nothing the editor makes is lost on save. */
+  var TOOLBARS = {
+    full: ['bold', 'italic', 'underline', '|', 'bulletedList', 'numberedList', '|', 'link', 'uploadImage', '|', 'undo', 'redo'],
+    basic: ['bold', 'italic', 'underline', '|', 'bulletedList', '|', 'link', '|', 'undo', 'redo']
+  };
 
   /* Accepts http(s) and mailto links; anything else (javascript:, data:...) is refused. */
   function normalizeUrl(value) {
@@ -29,109 +40,120 @@ CMS.richtext = (function () {
     return v;
   }
 
-  function init(root) {
-    var area = root.querySelector('.cms-richtext-area');
-    var toolbar = root.querySelector('.cms-richtext-toolbar');
-    var fileInput = root.querySelector('input[type="file"]');
-    var saved = null;
-
-    function selectionInArea() {
-      var sel = window.getSelection();
-      return sel.rangeCount && area.contains(sel.getRangeAt(0).commonAncestorContainer);
-    }
-    function remember() { if (selectionInArea()) saved = window.getSelection().getRangeAt(0).cloneRange(); }
-    function restore() {
-      area.focus();
-      if (saved) { var s = window.getSelection(); s.removeAllRanges(); s.addRange(saved); }
-    }
-    function notify() { area.dispatchEvent(new Event('input', { bubbles: true })); }
-
-    function updateState() {
-      if (!selectionInArea()) return;
-      STATE_CMDS.forEach(function (cmd) {
-        var btn = toolbar.querySelector('[data-cmd="' + cmd + '"]');
-        if (!btn) return;
-        var on = false;
-        try { on = document.queryCommandState(cmd); } catch (e) { /* ignore */ }
-        btn.classList.toggle('is-on', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-    }
-    document.addEventListener('selectionchange', function () { remember(); updateState(); });
-
-    /* keep the text selection when a toolbar button is pressed */
-    toolbar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
-
-    toolbar.addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-cmd]');
-      if (!btn) return;
-      var cmd = btn.getAttribute('data-cmd');
-      if (cmd === 'link') { openLinkDialog(); return; }
-      if (cmd === 'image') { remember(); if (fileInput) fileInput.click(); return; }
-      restore();
-      document.execCommand(cmd, false, null);
-      updateState(); notify();
-    });
-
-    if (fileInput) {
-      fileInput.addEventListener('change', function () {
-        var file = fileInput.files[0];
-        if (!file) return;
-        ui.readImage(file).then(function (dataUrl) {
-          restore();
-          document.execCommand('insertImage', false, dataUrl);
-          notify();
-        }).catch(function (err) { ui.toast(err.message, 'error'); })
-          .then(function () { fileInput.value = ''; });
-      });
-    }
-
-    function openLinkDialog() {
-      remember();
-      var urlInput = el('input', { type: 'text', class: 'cms-input', id: 'cmsLinkUrl', placeholder: 'https://example.com', autocomplete: 'off' });
-      var err = el('p', { class: 'cms-field-error', text: 'Enter a valid web address (http, https or mailto).' });
-      var cancel = el('button', { type: 'button', class: 'cms-btn cms-btn-outline', 'data-bs-dismiss': 'modal', text: 'Cancel' });
-      var ok = el('button', { type: 'button', class: 'cms-btn cms-btn-primary', text: 'Insert link' });
-      var field = el('div', { class: 'cms-field' }, [el('label', { class: 'cms-label', for: 'cmsLinkUrl', text: 'Link address' }), urlInput, err]);
-      var modalEl = ui.modalShell('Insert link', [field], [cancel, ok]);
-      var modal = ui.openModal(modalEl), pendingUrl = '';
-      modalEl.addEventListener('shown.bs.modal', function () { urlInput.focus(); });
-      function submit() {
-        var url = normalizeUrl(urlInput.value);
-        if (!url) { field.classList.add('has-error'); urlInput.classList.add('is-invalid'); urlInput.focus(); return; }
-        pendingUrl = url; modal.hide();
+  /* Image upload: reuses CMS.ui.readImage (type + size checks, resized,
+     returned as a data: URL) so pictures behave as before. */
+  function makeImageUploadPlugin(C) {
+    return class CmsImageUpload extends C.Plugin {
+      static get pluginName() { return 'CmsImageUpload'; }
+      static get requires() { return [C.FileRepository]; }
+      init() {
+        this.editor.plugins.get(C.FileRepository).createUploadAdapter = function (loader) {
+          return {
+            upload: function () {
+              return loader.file.then(function (file) {
+                return ui.readImage(file).then(function (dataUrl) {
+                  return { default: dataUrl };
+                });
+              }).catch(function (err) {
+                ui.toast(err && err.message ? err.message : 'The image could not be added.', 'error');
+                throw err;
+              });
+            },
+            abort: function () { /* nothing to cancel: the file is read locally */ }
+          };
+        };
       }
-      ok.addEventListener('click', submit);
-      urlInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-      modalEl.addEventListener('hidden.bs.modal', function () {
-        if (!pendingUrl) return;
-        restore();
-        var sel = window.getSelection();
-        if (!sel.rangeCount || sel.isCollapsed) {
-          document.execCommand('insertHTML', false, '<a href="' + escapeHtml(pendingUrl) + '">' + escapeHtml(pendingUrl) + '</a>');
-        } else {
-          document.execCommand('createLink', false, pendingUrl);
-        }
-        notify();
-      });
+    };
+  }
+
+  function init(root, options) {
+    options = options || {};
+    var area = root.querySelector('.cms-richtext-area');
+    var items = TOOLBARS[options.toolbar] || TOOLBARS.full;
+    var withImages = items.indexOf('uploadImage') !== -1;
+    var editor = null;          // CKEditor instance once it is ready
+    var fallback = false;       // true when CKEditor could not start
+    var silent = false;         // true while we set content ourselves
+    var latest = '';            // cleaned HTML held until the editor is ready
+
+    function emit() {
+      if (!silent) area.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    /* paste as plain text only */
-    area.addEventListener('paste', function (e) {
-      e.preventDefault();
-      var text = (e.clipboardData || window.clipboardData).getData('text/plain');
-      document.execCommand('insertText', false, text);
-    });
-    /* an emptied editor shows its placeholder again */
-    area.addEventListener('input', function () {
-      if (!area.textContent.trim() && !area.querySelector('img,li')) area.replaceChildren();
-    });
+    /* the source element is hidden once CKEditor starts, so send focus to the editor */
+    var nativeFocus = area.focus;
+    area.focus = function () {
+      if (editor) editor.editing.view.focus();
+      else nativeFocus.call(area);
+    };
+
+    function useFallback(error) {
+      fallback = true;
+      editor = null;
+      if (window.console) console.error('CKEditor could not start:', error);
+      area.style.display = '';
+      area.setAttribute('contenteditable', 'true');
+      area.setAttribute('role', 'textbox');
+      area.setAttribute('aria-multiline', 'true');
+      area.classList.add('is-plain');
+      CMS.sanitize.render(area, latest);
+      area.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+        document.execCommand('insertText', false, text);
+      });
+      area.addEventListener('input', function () {
+        if (!area.textContent.trim() && !area.querySelector('img,li')) area.replaceChildren();
+      });
+      ui.toast('The rich-text editor could not be loaded, so a basic text box is shown instead.', 'error');
+    }
+
+    var C = window.CKEDITOR;
+    if (!C || !C.ClassicEditor) {
+      useFallback(new Error('vendor/ckeditor/ckeditor5.umd.js is missing or did not load.'));
+    } else {
+      var plugins = [C.Essentials, C.Paragraph, C.Bold, C.Italic, C.Underline, C.List, C.Link, C.AutoLink, C.PasteFromOffice];
+      if (withImages) plugins.push(C.Image, C.ImageUpload, makeImageUploadPlugin(C));
+      C.ClassicEditor.create({
+        attachTo: area,
+        licenseKey: 'GPL',
+        plugins: plugins.filter(Boolean),
+        toolbar: { items: items, shouldNotGroupWhenFull: true },
+        placeholder: area.getAttribute('data-placeholder') || '',
+        label: root.getAttribute('data-label') || undefined,
+        link: { defaultProtocol: 'https://' }
+      }).then(function (instance) {
+        editor = instance;
+        instance.model.document.on('change:data', emit);
+        if (latest) {              // content arrived while the editor was starting
+          silent = true;
+          try { instance.setData(latest); } finally { silent = false; }
+        }
+      }, useFallback);
+    }
+
+    function getHtml() {
+      if (editor) return CMS.sanitize.clean(editor.getData());
+      if (fallback) return CMS.sanitize.clean(area.innerHTML);
+      return latest;
+    }
 
     return {
       area: area,
-      getHtml: function () { return CMS.sanitize.clean(area.innerHTML); },
-      setHtml: function (html) { CMS.sanitize.render(area, html); },
-      isEmpty: function () { return !area.textContent.trim() && !area.querySelector('img'); },
+      getHtml: getHtml,
+      setHtml: function (html) {
+        latest = CMS.sanitize.clean(html);
+        if (editor) {
+          silent = true;           // loading saved content is not an edit
+          try { editor.setData(latest); } finally { silent = false; }
+        } else if (fallback) {
+          CMS.sanitize.render(area, latest);
+        }
+      },
+      isEmpty: function () {
+        var html = getHtml();
+        return !CMS.sanitize.text(html) && !/<img\b/i.test(html);
+      },
       focus: function () { area.focus(); }
     };
   }

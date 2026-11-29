@@ -57,6 +57,8 @@ html[data-theme="dark"] .cms-page-btn,
 html[data-theme="dark"] .cms-toast,
 html[data-theme="dark"] .cms-richtext{background:var(--cms-surface);color:var(--cms-text)}
 @media (max-width:767.98px){html[data-theme="dark"] .cms-search{background:var(--cms-surface)}}
+/* CKEditor 5 in Campus Dark (set on <html> so its popups, which sit outside the page, match too) */
+html[data-theme="dark"]{--ck-color-base-background:var(--cms-surface);--ck-color-base-foreground:var(--cms-surface);--ck-color-base-border:var(--cms-border-strong);--ck-color-text:var(--cms-text);--ck-color-toolbar-background:var(--cms-surface);--ck-color-toolbar-border:var(--cms-border-strong);--ck-color-panel-background:var(--cms-surface);--ck-color-panel-border:var(--cms-border-strong);--ck-color-input-background:var(--cms-bg);--ck-color-input-border:var(--cms-border-strong);--ck-color-input-text:var(--cms-text);--ck-color-list-background:var(--cms-surface);--ck-color-dropdown-panel-background:var(--cms-surface);--ck-color-button-default-hover-background:var(--cms-border);--ck-color-button-default-active-background:var(--cms-border);--ck-color-button-on-background:var(--cms-border);--ck-color-button-on-hover-background:var(--cms-border-strong);--ck-color-button-on-color:var(--cms-text);--ck-color-list-button-hover-background:var(--cms-border);--ck-color-list-button-on-background:var(--cms-border)}
 
 html[data-theme="dark"] .cms-btn-outline:hover,
 html[data-theme="dark"] .cms-action:hover,

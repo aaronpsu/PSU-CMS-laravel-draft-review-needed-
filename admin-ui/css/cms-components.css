@@ -150,6 +150,11 @@
 .cms-richtext-area ul,.cms-richtext-area ol{margin:4px 0;padding-left:22px}
 .cms-richtext-area img,.cms-prose img{max-width:100%;height:auto;border-radius:6px}
 .cms-richtext-area a,.cms-prose a{color:var(--cms-primary);text-decoration:underline}
+/* CKEditor 5 inside .cms-richtext: the wrapper keeps the border + focus ring, so drop CKEditor's own */
+.cms-richtext .ck.ck-editor__editable_inline{border:0!important;box-shadow:none!important;min-height:200px;padding:8px 13px;font-size:14px;line-height:1.5}
+.cms-richtext .ck.ck-toolbar{border:0!important;border-bottom:1px solid var(--cms-border-strong)!important;border-radius:0!important}
+.cms-richtext .ck.ck-editor__main>.ck-editor__editable{border-radius:0}
+.cms-richtext .ck-content a{color:var(--cms-primary)}
 
 /* rendered (sanitized) rich text */
 .cms-prose{font-size:14px;line-height:1.6;overflow-wrap:anywhere}

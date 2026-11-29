@@ -116,6 +116,41 @@ function public_content_item(PDO $pdo, string $type, int $id): ?array
     return $item ?: null;
 }
 
+/** Article body: plain text keeps line breaks; editor HTML is rebuilt from an allow-list (never trusted as-is). */
+function public_rich_body(string $html): string
+{
+    if ($html === strip_tags($html)) {
+        return nl2br(h($html));
+    }
+    $tags = '<p><br><strong><b><em><i><u><ul><ol><li><a><blockquote><h1><h2><h3><img>';
+    $clean = preg_replace('#<(script|style|iframe|object|embed|template)\b.*?</\1\s*>#is', '', $html);
+    $clean = $clean === null ? '' : strip_tags($clean, $tags);
+    $out = preg_replace_callback('/<a\b([^>]*+)>/i', static function (array $m): string {
+        if (preg_match('/\bhref\s*=\s*(?:"([^"]*+)"|\'([^\']*+)\')/i', $m[1], $href)) {
+            $url = html_entity_decode(trim($href[1] !== '' ? $href[1] : ($href[2] ?? '')));
+            if (preg_match('#^(https?://[^\s<>"\']+|mailto:[^\s<>"\']+)$#i', $url)) {
+                return '<a href="'.h($url).'" target="_blank" rel="noopener noreferrer">';
+            }
+        }
+        return '<a>';
+    }, $clean);
+    $out = $out === null ? null : preg_replace_callback('/<img\b([^>]*+)>/i', static function (array $m): string {
+        if (!preg_match('/\bsrc\s*=\s*(?:"([^"]*+)"|\'([^\']*+)\')/i', $m[1], $src)) return '';
+        $url = html_entity_decode(trim($src[1] !== '' ? $src[1] : ($src[2] ?? '')));
+        if (!preg_match('#^data:image/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$#i', $url)) return '';
+        $alt = '';
+        if (preg_match('/\balt\s*=\s*(?:"([^"]*+)"|\'([^\']*+)\')/i', $m[1], $a)) {
+            $alt = html_entity_decode(trim($a[1] !== '' ? $a[1] : ($a[2] ?? '')));
+        }
+        return '<img src="'.h($url).'"'.($alt !== '' ? ' alt="'.h($alt).'"' : '').'>';
+    }, $out);
+    if ($out === null) {
+        return nl2br(h(trim(strip_tags($html)))); // engine gave up: show text only
+    }
+    $out = preg_replace('/<(p|br|strong|b|em|i|u|ul|ol|li|blockquote|h1|h2|h3)\b[^>]*+>/i', '<$1>', $out) ?? '';
+    return trim($out);
+}
+
 function public_api_url(string $path): ?string
 {
     if (!preg_match('#^/api/public/(?:media|documents)/[1-9][0-9]*$#D', $path)) {
@@ -276,7 +311,7 @@ if($itemId!==false) {
     $itemImage=public_asset_url($item['image_path']??null,'media');
     if($itemImage) echo '<img class="cover" src="'.h($itemImage).'" alt="">';
     if(!empty($item['summary'])) echo '<p>'.h($item['summary']).'</p>';
-    echo '<div class="prose">'.nl2br(h($item['body']??'')).'</div>';
+    echo '<div class="prose">'.public_rich_body((string)($item['body']??'')).'</div>';
     $link=public_asset_url($item['link_url']??null,'docs');
     if($link) echo '<p><a class="button secondary" href="'.h($link).'" download>Download document</a></p>';
     echo '</article>';

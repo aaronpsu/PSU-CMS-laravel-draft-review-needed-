@@ -16,30 +16,30 @@ The main remaining risk is operational: `setup.php` must be removed or blocked a
 
 ## Findings
 
-| ID | Severity | Finding | Location | Status |
-|----|----------|---------|----------|--------|
-| SEC-01 | High | CSRF validation accepted an empty token when the session had no token | `bootstrap.php` (`check_csrf`) | Fixed |
-| SEC-02 | High | No brute-force protection on administrator login | `admin.php` | Fixed |
-| SEC-03 | High | Installer had a race condition and no atomic guard | `setup.php` | Fixed |
-| SEC-04 | Medium | No security headers or clickjacking protection | `bootstrap.php` | Fixed |
-| SEC-05 | Medium | Logout was a GET request with no CSRF check | `admin.php` | Fixed |
-| SEC-06 | Medium | Hidden upload-path fields accepted arbitrary URLs | `admin.php` | Fixed |
-| SEC-07 | Medium | Uploads were not removed after delete or replacement | `admin.php` | Fixed |
-| SEC-08 | Medium | Public feedback had no server-side validation or rate limit | `index.php` | Fixed |
-| SEC-09 | Medium | Uncaught exceptions could disclose PHP/SQL details | `bootstrap.php` | Fixed |
-| SEC-10 | Medium | Array-valued request parameters caused TypeErrors and error output | `bootstrap.php` | Fixed |
-| SEC-11 | High (deployment) | `.git`, dotfiles, and project files could be served if deployed from the repository root | `.htaccess`, `.gitignore` | Fixed for Apache |
-| SEC-12 | Medium (deployment) | Sample config encouraged root/passwordless database access | `config.sample.php` | Fixed |
-| SEC-13 | Low | Upload directory protection covered only three script extensions | `uploads/.htaccess` | Fixed |
-| SEC-14 | Low | Login timing allowed user enumeration | `admin.php` | Fixed |
-| SEC-15 | Low | Search did not escape SQL `LIKE` wildcards | `index.php` | Fixed |
-| SEC-16 | Medium | Session hardening gaps (strict mode, idle timeout, proxy HTTPS, cookie cleanup) | `bootstrap.php`, `admin.php`, `setup.php` | Fixed |
-| SEC-17 | Low | Unbounded search input and feedback spam/DoS | `index.php` | Fixed |
-| SEC-18 | Low | No security event logging | `bootstrap.php`, `admin.php`, `setup.php` | Partially fixed |
-| SEC-19 | Low | Installer lacked server-side email/password bounds | `setup.php` | Fixed |
-| SEC-20 | Medium | Feedback rate limit lived in the visitor session; a fresh session reset it | `index.php` | Fixed |
-| SEC-21 | Low | Apache file blocklists matched backup extensions case-sensitively; `config.php.BAK` was servable | `.htaccess`, `uploads/.htaccess` | Fixed |
-| SEC-22 | Medium (deployment) | `trust_proxy_headers` trust was safe only if clients cannot reach the origin directly; direct access allows X-Forwarded-For spoofing that bypasses IP throttles | `bootstrap.php`, README | Documented |
+| ID     | Severity            | Finding                                                                                                                                                         | Location                                  | Status           |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------- |
+| SEC-01 | High                | CSRF validation accepted an empty token when the session had no token                                                                                           | `bootstrap.php` (`check_csrf`)            | Fixed            |
+| SEC-02 | High                | No brute-force protection on administrator login                                                                                                                | `admin.php`                               | Fixed            |
+| SEC-03 | High                | Installer had a race condition and no atomic guard                                                                                                              | `setup.php`                               | Fixed            |
+| SEC-04 | Medium              | No security headers or clickjacking protection                                                                                                                  | `bootstrap.php`                           | Fixed            |
+| SEC-05 | Medium              | Logout was a GET request with no CSRF check                                                                                                                     | `admin.php`                               | Fixed            |
+| SEC-06 | Medium              | Hidden upload-path fields accepted arbitrary URLs                                                                                                               | `admin.php`                               | Fixed            |
+| SEC-07 | Medium              | Uploads were not removed after delete or replacement                                                                                                            | `admin.php`                               | Fixed            |
+| SEC-08 | Medium              | Public feedback had no server-side validation or rate limit                                                                                                     | `index.php`                               | Fixed            |
+| SEC-09 | Medium              | Uncaught exceptions could disclose PHP/SQL details                                                                                                              | `bootstrap.php`                           | Fixed            |
+| SEC-10 | Medium              | Array-valued request parameters caused TypeErrors and error output                                                                                              | `bootstrap.php`                           | Fixed            |
+| SEC-11 | High (deployment)   | `.git`, dotfiles, and project files could be served if deployed from the repository root                                                                        | `.htaccess`, `.gitignore`                 | Fixed for Apache |
+| SEC-12 | Medium (deployment) | Sample config encouraged root/passwordless database access                                                                                                      | `config.sample.php`                       | Fixed            |
+| SEC-13 | Low                 | Upload directory protection covered only three script extensions                                                                                                | `uploads/.htaccess`                       | Fixed            |
+| SEC-14 | Low                 | Login timing allowed user enumeration                                                                                                                           | `admin.php`                               | Fixed            |
+| SEC-15 | Low                 | Search did not escape SQL `LIKE` wildcards                                                                                                                      | `index.php`                               | Fixed            |
+| SEC-16 | Medium              | Session hardening gaps (strict mode, idle timeout, proxy HTTPS, cookie cleanup)                                                                                 | `bootstrap.php`, `admin.php`, `setup.php` | Fixed            |
+| SEC-17 | Low                 | Unbounded search input and feedback spam/DoS                                                                                                                    | `index.php`                               | Fixed            |
+| SEC-18 | Low                 | No security event logging                                                                                                                                       | `bootstrap.php`, `admin.php`, `setup.php` | Partially fixed  |
+| SEC-19 | Low                 | Installer lacked server-side email/password bounds                                                                                                              | `setup.php`                               | Fixed            |
+| SEC-20 | Medium              | Feedback rate limit lived in the visitor session; a fresh session reset it                                                                                      | `index.php`                               | Fixed            |
+| SEC-21 | Low                 | Apache file blocklists matched backup extensions case-sensitively; `config.php.BAK` was servable                                                                | `.htaccess`, `uploads/.htaccess`          | Fixed            |
+| SEC-22 | Medium (deployment) | `trust_proxy_headers` trust was safe only if clients cannot reach the origin directly; direct access allows X-Forwarded-For spoofing that bypasses IP throttles | `bootstrap.php`, README                   | Documented       |
 
 ### SEC-01 — CSRF empty-token bypass
 

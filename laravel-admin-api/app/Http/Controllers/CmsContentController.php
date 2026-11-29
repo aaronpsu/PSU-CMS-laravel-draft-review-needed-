@@ -1373,7 +1373,7 @@ class CmsContentController extends Controller
                 'title'          => trim($data['title']),
                 'author_name'    => trim((string) ($data['author'] ?? '')) ?: request()->user()?->full_name,
                 'excerpt'        => $data['shortDescription'] ?? null,
-                'content'        => $this->sanitizeRichText($data['content'] ?? ''),
+                'content'        => $this->sanitizeRichText($data['content'] ?? '', true),
                 'status'         => $data['status'],
                 'published_at'   => ($data['publishedAt'] ?? null) ?: ($data['status'] === 'published' ? now() : null),
                 'campus_id'      => $data['campusId'] ?? null,
@@ -1435,7 +1435,7 @@ class CmsContentController extends Controller
                 'title'                  => trim($data['title']),
                 'author_name'            => request()->user()?->full_name,
                 'category_id'            => $data['categoryId'],
-                'content'                => $this->sanitizeRichText($data['content'] ?? ''),
+                'content'                => $this->sanitizeRichText($data['content'] ?? '', true),
                 'priority'               => $data['priority'],
                 'expires_at'             => isset($data['expiresAt'])
                     ? Carbon::parse($data['expiresAt'])->endOfDay()->format('Y-m-d H:i:s')
@@ -2502,11 +2502,49 @@ class CmsContentController extends Controller
         return request()->getSchemeAndHttpHost() . route('cms.public.media', ['id' => $id], false);
     }
 
-    private function sanitizeRichText(string $html): string
+    /**
+     * Allow-list cleaner for editor HTML. Links keep only an http(s)/mailto href;
+     * images (news/announcement content only) keep only an inline PNG/JPEG/GIF/WEBP
+     * data: URL; every other attribute is dropped.
+     */
+    private function sanitizeRichText(string $html, bool $allowImages = false): string
     {
-        $clean = strip_tags($html, '<p><br><strong><b><em><i><u><ul><ol><li><a><blockquote><h1><h2><h3>');
-        $clean = preg_replace('/<a\b[^>]*>/i', '<a>', $clean) ?? $clean;
-        $clean = preg_replace('/\s+(on[a-z]+|style|class|id)\s*=("[^"]*"|\'[^\']*\'|[^\s>]*)/i', '', $clean) ?? $clean;
+        $clean = preg_replace('#<(script|style|iframe|object|embed|template)\b.*?</\1\s*>#is', '', $html) ?? $html;
+        $clean = strip_tags($clean, '<p><br><strong><b><em><i><u><ul><ol><li><a><blockquote><h1><h2><h3>'.($allowImages ? '<img>' : ''));
+
+        $clean = preg_replace_callback('/<a\b([^>]*)>/i', static function (array $m): string {
+            if (preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[1], $href)) {
+                $url = html_entity_decode(trim($href[1] !== '' ? $href[1] : ($href[2] ?? '')));
+                if (preg_match('#^(https?://[^\s<>"\']+|mailto:[^\s<>"\']+)$#i', $url)) {
+                    return '<a href="'.e($url).'" target="_blank" rel="noopener noreferrer">';
+                }
+            }
+
+            return '<a>';
+        }, $clean) ?? $clean;
+
+        if ($allowImages) {
+            $withImages = preg_replace_callback('/<img\b([^>]*+)>/i', static function (array $m): string {
+                if (! preg_match('/\bsrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[1], $src)) {
+                    return '';
+                }
+                $url = html_entity_decode(trim($src[1] !== '' ? $src[1] : ($src[2] ?? '')));
+                if (! preg_match('#^data:image/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$#i', $url)) {
+                    return '';
+                }
+                $alt = '';
+                if (preg_match('/\balt\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[1], $a)) {
+                    $alt = html_entity_decode(trim($a[1] !== '' ? $a[1] : ($a[2] ?? '')));
+                }
+
+                return '<img src="'.e($url).'"'.($alt !== '' ? ' alt="'.e($alt).'"' : '').'>';
+            }, $clean);
+            // If the regex engine gave up (very large input), drop every image rather than keep unchecked ones.
+            $clean = $withImages ?? strip_tags($clean, '<p><br><strong><b><em><i><u><ul><ol><li><a><blockquote><h1><h2><h3>');
+        }
+
+        // Drop every attribute from the remaining allowed tags.
+        $clean = preg_replace('/<(p|br|strong|b|em|i|u|ul|ol|li|blockquote|h1|h2|h3)\b[^>]*>/i', '<$1>', $clean) ?? $clean;
 
         return trim($clean);
     }

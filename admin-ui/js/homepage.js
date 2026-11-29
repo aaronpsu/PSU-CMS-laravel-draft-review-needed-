@@ -367,7 +367,7 @@
     var form = $('homepageEditorForm');
     var holder = $('editorLoad');
     var save = $('editorSave');
-    var rte = $('about-psu');
+    var rte = CMS.richtext.init($('aboutPsuEditor'), { toolbar: 'basic' });
     var dirty = false;
     var fields = {
       welcome_heading: $('welcome-heading'),
@@ -381,31 +381,7 @@
     function markDirty() { dirty = true; }
     window.addEventListener('beforeunload', function (event) { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     Object.keys(fields).forEach(function (key) { fields[key].addEventListener('input', markDirty); fields[key].addEventListener('change', markDirty); });
-    rte.addEventListener('input', markDirty);
-
-    /* rich-text toolbar (bold / italic / underline / list / link) */
-    [].forEach.call(document.querySelectorAll('[data-format], [data-insert]'), function (button) {
-      button.addEventListener('mousedown', function (event) { event.preventDefault(); });
-      button.addEventListener('click', function () {
-        var command = button.dataset.format || button.dataset.insert;
-        var value = null;
-        if (command === 'createLink') {
-          value = (window.prompt('Enter the link URL (https://…):') || '').trim();
-          if (!value) return;
-          if (!/^(https?:\/\/|mailto:)/i.test(value)) { ui.toast('Links must start with http://, https:// or mailto:.', 'error'); return; }
-        }
-        rte.focus();
-        document.execCommand(command, false, value);
-        markDirty();
-      });
-    });
-
-    /* paste as plain text so no foreign markup sneaks in */
-    rte.addEventListener('paste', function (event) {
-      event.preventDefault();
-      var text = (event.clipboardData || window.clipboardData).getData('text/plain');
-      document.execCommand('insertText', false, text);
-    });
+    rte.area.addEventListener('input', markDirty);
 
     function load() {
       form.hidden = true;
@@ -417,7 +393,7 @@
         });
         if (!fields.featured_content.value) fields.featured_content.value = 'latest-news';
         ui.enhanceSelects();
-        CMS.sanitize.render(rte, data.about_psu || '');
+        rte.setHtml(data.about_psu || '');
         ui.clear(holder);
         form.hidden = false;
         dirty = false;
@@ -439,7 +415,7 @@
       var heading = settings.welcome_heading;
       if (heading && heading.length > 255) { ui.toast('The welcome heading must be 255 characters or fewer.', 'error'); return; }
       if (settings.cta_button_label && settings.cta_button_label.length > 100) { ui.toast('The button label must be 100 characters or fewer.', 'error'); return; }
-      settings.about_psu = CMS.sanitize.clean(rte.innerHTML) || null;
+      settings.about_psu = rte.getHtml() || null;
 
       setBusy(save, true);
       api.put('/homepage/settings', { settings: settings }).then(function () {

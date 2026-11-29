@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../vendor/ckeditor/ckeditor5.css">
     <link rel="stylesheet" href="../css/cms-base.css">
     <link rel="stylesheet" href="../css/cms-layout.css">
     <link rel="stylesheet" href="../css/cms-components.css">
@@ -153,14 +154,9 @@
                             </div>
                             <div class="cms-field is-full">
                                 <span class="cms-label" id="about-psu-label">About PSU Section</span>
-                                <div class="hp-rte-toolbar" role="toolbar" aria-label="About PSU text formatting">
-                                    <button type="button" data-format="bold" aria-label="Bold"><strong>B</strong></button>
-                                    <button type="button" data-format="italic" aria-label="Italic"><em>I</em></button>
-                                    <button type="button" data-format="underline" aria-label="Underline"><u>U</u></button>
-                                    <button type="button" data-format="insertUnorderedList" aria-label="Bulleted list">List</button>
-                                    <button type="button" data-insert="createLink" aria-label="Insert link">Link</button>
+                                <div class="cms-richtext" id="aboutPsuEditor" data-label="About PSU Section">
+                                    <div class="cms-richtext-area" id="about-psu" data-placeholder="Write about Pangasinan State University…"></div>
                                 </div>
-                                <div id="about-psu" class="hp-rte" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="about-psu-label" data-placeholder="Write about Pangasinan State University…"></div>
                             </div>
                         </div>
                     </section>
@@ -182,6 +178,8 @@
     <script src="../js/ui.js"></script>
     <script src="../js/layout.js"></script>
     <script src="../js/api-client.js"></script>
+    <script src="../vendor/ckeditor/ckeditor5.umd.js"></script>
+    <script src="../js/richtext.js"></script>
     <script src="../js/homepage.js"></script>
 </body>
 
