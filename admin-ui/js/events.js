@@ -5,6 +5,15 @@
 (function () {
   var cfg = CMS.config, ui = CMS.ui, el = ui.el, db = CMS.db.events, cats = CMS.db.eventCategories, rules = CMS.eventRules;
 
+  function titleThumbnail(src, alt) {
+    if (!src) return null;
+    var image = el('img', { class: 'cms-thumb', src: src, alt: alt || '' });
+    image.addEventListener('error', function () {
+      image.replaceWith(el('span', { class: 'cms-thumb', 'aria-hidden': 'true' }));
+    });
+    return image;
+  }
+
   /* ======================= All Events (list + calendar) ======================= */
   function initList() {
     var VIEW_KEY = cfg.storagePrefix + 'ui.eventsView';      // remembers the last view used
@@ -69,7 +78,12 @@
     function buildRow(ev) {
       var status = rules.effectiveStatus(ev);
       var tr = el('tr');
-      tr.appendChild(el('td', { class: 'cms-cell-title', text: ev.title }));
+      tr.appendChild(el('td', { class: 'cms-cell-title' }, [
+        el('div', { class: 'cms-title-with-thumb' }, [
+          titleThumbnail(ev.banner, ''),
+          el('span', { class: 'cms-title-with-thumb-text', text: ev.title })
+        ])
+      ]));
       var dateCell = el('td', { text: rules.dateText(ev) });
       if (ev.endDate && ev.endDate !== ev.startDate) dateCell.appendChild(el('span', { class: 'cms-cell-sub', text: 'to ' + ui.formatDate(ev.endDate) }));
       tr.appendChild(dateCell);

@@ -328,7 +328,9 @@ class HomepageManagementController extends Controller
     private function bannerRow(object $row): object
     {
         $row->is_active = (bool) $row->is_active;
-        $row->image_url = $row->image_path ? route('homepage.banner-image', ['id' => $row->banner_id]) : null;
+        $row->image_url = $row->image_path
+            ? request()->getSchemeAndHttpHost() . route('homepage.banner-image', ['id' => $row->banner_id], false)
+            : null;
         unset($row->image_path);
 
         return $row;

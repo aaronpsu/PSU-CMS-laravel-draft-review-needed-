@@ -83,6 +83,9 @@
 .cms-table tbody tr:last-child td{border-bottom:1px solid var(--cms-border)}
 .cms-thumb{display:block;width:40px;height:28px;border-radius:6px;background:var(--cms-thumb);object-fit:cover}
 .cms-cell-title{font-weight:400;color:var(--cms-text);max-width:100%}
+.cms-title-with-thumb{display:flex;align-items:center;gap:8px;min-width:0}
+.cms-title-with-thumb .cms-thumb{flex:none}
+.cms-title-with-thumb-text{display:block;min-width:0;overflow-wrap:anywhere}
 .cms-cell-sub{display:block;margin-top:2px;font-size:12px;color:var(--cms-muted)}
 
 /* ---------- Status badges ---------- */

@@ -14,6 +14,16 @@ class ResourceUploadProcessingTest extends TestCase
 {
     private string $csrfToken;
 
+    public function test_cors_config_does_not_emit_output_before_api_responses(): void
+    {
+        ob_start();
+        $config = require config_path('cors.php');
+        $output = ob_get_clean();
+
+        $this->assertIsArray($config);
+        $this->assertSame('', $output);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -115,6 +125,25 @@ class ResourceUploadProcessingTest extends TestCase
         $preview->baseResponse->sendContent();
         $previewBytes = ob_get_clean();
         $this->assertNotFalse(getimagesizefromstring((string) $previewBytes));
+    }
+
+    public function test_media_metadata_route_returns_json_for_the_edit_form(): void
+    {
+        Storage::disk('public')->put('media/edit-preview.png', 'image bytes');
+        $mediaId = DB::table('media')->insertGetId([
+            'file_name' => 'edit-preview.png',
+            'file_path' => '/storage/media/edit-preview.png',
+            'mime_type' => 'image/png',
+            'file_size' => 11,
+            'created_at' => now(),
+        ]);
+
+        $this->getJson('/api/media/' . $mediaId . '/metadata')
+            ->assertOk()
+            ->assertJsonPath('id', $mediaId)
+            ->assertJsonPath('fileName', 'edit-preview.png')
+            ->assertJsonPath('available', true)
+            ->assertJsonPath('url', url('/api/public/media/' . $mediaId));
     }
 
     public function test_pdf_document_upload_is_stored_and_versioned(): void

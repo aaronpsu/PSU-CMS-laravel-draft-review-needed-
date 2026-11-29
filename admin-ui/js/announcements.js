@@ -16,6 +16,15 @@
     return text + ' \u2014 file content is unavailable in this database';
   }
 
+  function titleThumbnail(src, alt) {
+    if (!src) return null;
+    var image = el('img', { class: 'cms-thumb', src: src, alt: alt || '' });
+    image.addEventListener('error', function () {
+      image.replaceWith(el('span', { class: 'cms-thumb', 'aria-hidden': 'true' }));
+    });
+    return image;
+  }
+
   /* ======================= All Announcements (list) ======================= */
   function initList() {
     var state = { q: '', category: '', status: '', date: '', campus: '', priority: '', page: 1 };
@@ -41,9 +50,12 @@
     function buildRow(a) {
       var status = rules.effectiveStatus(a);
       var tr = el('tr');
-      var titleCell = el('td', { class: 'cms-cell-title' }, [a.title]);
-      if (cfg.features.priority && a.priority === 'urgent') titleCell.appendChild(el('span', { class: 'cms-status cms-status-red announcement-urgent', text: 'Urgent' }));
-      if (cfg.features.campus && a.campus) titleCell.appendChild(el('span', { class: 'cms-cell-sub', text: a.campus }));
+      var titleDetails = [el('span', { class: 'cms-title-with-thumb-text', text: a.title })];
+      if (cfg.features.priority && a.priority === 'urgent') titleDetails.push(el('span', { class: 'cms-status cms-status-red announcement-urgent', text: 'Urgent' }));
+      if (cfg.features.campus && a.campus) titleDetails.push(el('span', { class: 'cms-cell-sub', text: a.campus }));
+      var titleCell = el('td', { class: 'cms-cell-title' }, [
+        el('div', { class: 'cms-title-with-thumb' }, [titleThumbnail(a.banner, ''), el('div', {}, titleDetails)])
+      ]);
       tr.appendChild(titleCell);
       tr.appendChild(el('td', { text: a.category }));
       tr.appendChild(el('td', { text: a.author }));

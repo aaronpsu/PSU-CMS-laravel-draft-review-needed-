@@ -11,6 +11,16 @@
     for (var i = 0; i < cfg.newsStatuses.length; i++) if (cfg.newsStatuses[i].value === value) return cfg.newsStatuses[i].label;
     return value;
   }
+
+  function titleThumbnail(src, alt) {
+    if (!src) return null;
+    var image = el('img', { class: 'cms-thumb', src: src, alt: alt || '' });
+    image.addEventListener('error', function () {
+      image.replaceWith(el('span', { class: 'cms-thumb', 'aria-hidden': 'true' }));
+    });
+    return image;
+  }
+
   /* ======================= All News (list) ======================= */
   function initList() {
     var state = { q: '', category: '', status: '', date: '', campus: '', page: 1 };
@@ -33,9 +43,11 @@
 
     function buildRow(n) {
       var tr = el('tr');
-      tr.appendChild(el('td', {}, [n.image ? el('img', { class: 'cms-thumb', src: n.image, alt: '' }) : el('span', { class: 'cms-thumb', 'aria-hidden': 'true' })]));
-      var titleCell = el('td', { class: 'cms-cell-title' }, [n.title]);
-      if (cfg.features.campus && n.campus) titleCell.appendChild(el('span', { class: 'cms-cell-sub news-campus', text: n.campus }));
+      var titleDetails = [el('span', { class: 'cms-title-with-thumb-text', text: n.title })];
+      if (cfg.features.campus && n.campus) titleDetails.push(el('span', { class: 'cms-cell-sub news-campus', text: n.campus }));
+      var titleCell = el('td', { class: 'cms-cell-title' }, [
+        el('div', { class: 'cms-title-with-thumb' }, [titleThumbnail(n.image, ''), el('div', {}, titleDetails)])
+      ]);
       tr.appendChild(titleCell);
       tr.appendChild(el('td', { text: n.category }));
       tr.appendChild(el('td', { text: n.author }));

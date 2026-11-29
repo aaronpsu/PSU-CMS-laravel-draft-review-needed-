@@ -49,6 +49,7 @@
 .hp-banner{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .hp-banner-img{aspect-ratio:16/9;background:var(--cms-thumb);display:flex;align-items:center;justify-content:center;color:var(--cms-muted);font-size:12px}
 .hp-banner-img img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-image-unavailable{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--cms-muted);font-size:12px}
 .hp-banner-body{display:flex;flex-direction:column;gap:6px;padding:14px;flex:1}
 .hp-banner-body h2{font-size:15px;line-height:20px;font-weight:600;color:var(--cms-text);overflow-wrap:anywhere}
 .hp-banner-body p{font-size:13px;line-height:18px;color:var(--cms-muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

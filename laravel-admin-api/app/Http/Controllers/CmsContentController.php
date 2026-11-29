@@ -144,7 +144,7 @@ class CmsContentController extends Controller
                 'a.announcement_id as id', 'a.title', 'a.content', 'a.priority', 'a.expires_at',
                 'a.status', 'a.published_at', 'a.campus_id', 'c.name as campus_name',
                 'u.full_name as author_name', 'd.document_id', 'd.file_name', 'd.file_path',
-                'd.mime_type', 'd.file_size',
+                'd.mime_type', 'd.file_size', 'd.access_level',
                 'a.category_id', 'ac.name as category_name',
             ]);
 
@@ -1307,6 +1307,11 @@ class CmsContentController extends Controller
         return $this->storedFileResponse((string) $media->file_path, $media->mime_type, $media->file_name, ! $inline);
     }
 
+    public function mediaMetadata(int $id): JsonResponse
+    {
+        return response()->json($this->mediaJson($id));
+    }
+
     public function documentShow(Request $request, int $id): Response
     {
         $document = DB::table('documents')->where('document_id', $id)->first();
@@ -1860,6 +1865,7 @@ class CmsContentController extends Controller
     private function announcementJson(object $row): array
     {
         $attachment = null;
+        $banner = '';
         if ($row->document_id) {
             $attachment = [
                 'name' => $row->file_name,
@@ -1868,6 +1874,13 @@ class CmsContentController extends Controller
                 'type' => $row->mime_type ?? '',
                 'url'  => $this->storedFileExists((string) $row->file_path) ? route('cms.document', ['id' => $row->document_id]) : '',
             ];
+            if (($row->access_level ?? null) === 'public'
+                && in_array((string) ($row->mime_type ?? ''), ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)
+                && $this->storedFileExists((string) $row->file_path)) {
+                $banner = request()->getSchemeAndHttpHost()
+                    . route('cms.public.document', ['id' => $row->document_id], false)
+                    . '?download=0';
+            }
         }
 
         return [
@@ -1884,6 +1897,7 @@ class CmsContentController extends Controller
             'status'      => $row->status,
             'content'     => $row->content,
             'attachment'  => $attachment,
+            'banner'      => $banner,
         ];
     }
 
@@ -2162,7 +2176,7 @@ class CmsContentController extends Controller
             ->select([
                 'a.announcement_id as id', 'a.title', 'a.content', 'a.priority', 'a.expires_at',
                 'a.status', 'a.published_at', 'a.campus_id', 'c.name as campus_name', 'u.full_name as author_name',
-                'd.document_id', 'd.file_name', 'd.file_path', 'd.mime_type', 'd.file_size',
+                'd.document_id', 'd.file_name', 'd.file_path', 'd.mime_type', 'd.file_size', 'd.access_level',
                 'a.category_id', 'ac.name as category_name',
             ])->where('a.announcement_id', $id)->first();
         abort_unless($row !== null, 404);
@@ -2485,7 +2499,7 @@ class CmsContentController extends Controller
             return '';
         }
 
-        return route('cms.media', ['id' => $id]);
+        return request()->getSchemeAndHttpHost() . route('cms.public.media', ['id' => $id], false);
     }
 
     private function sanitizeRichText(string $html): string

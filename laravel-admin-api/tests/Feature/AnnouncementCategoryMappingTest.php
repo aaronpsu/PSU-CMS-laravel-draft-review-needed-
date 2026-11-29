@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AnnouncementCategoryMappingTest extends TestCase
@@ -31,6 +32,7 @@ class AnnouncementCategoryMappingTest extends TestCase
             $table->string('file_path')->nullable();
             $table->string('mime_type')->nullable();
             $table->unsignedInteger('file_size')->nullable();
+            $table->string('access_level')->default('public');
         });
         Schema::create('announcement_categories', function (Blueprint $table): void {
             $table->increments('category_id');
@@ -90,5 +92,32 @@ class AnnouncementCategoryMappingTest extends TestCase
             ->assertJsonPath('category', 'Academic Notice');
 
         $this->assertDatabaseHas('announcements', ['category_id' => 1, 'title' => 'Enrollment Advisory']);
+    }
+
+    public function test_public_image_attachments_are_exposed_as_announcement_banners(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('documents/announcement-banner.png', 'image bytes');
+        $documentId = DB::table('documents')->insertGetId([
+            'file_name' => 'announcement-banner.png',
+            'file_path' => 'private/documents/announcement-banner.png',
+            'mime_type' => 'image/png',
+            'file_size' => 11,
+            'access_level' => 'public',
+        ]);
+        DB::table('announcements')->insert([
+            'category_id' => 1,
+            'created_by' => 1,
+            'title' => 'Image announcement',
+            'attachment_document_id' => $documentId,
+            'status' => 'published',
+        ]);
+
+        $admin = new User();
+        $admin->forceFill(['user_id' => 1, 'role' => 'admin', 'full_name' => 'Admin User']);
+        $this->actingAs($admin, 'web')
+            ->getJson('/api/announcements')
+            ->assertOk()
+            ->assertJsonPath('0.banner', url('/api/public/documents/' . $documentId) . '?download=0');
     }
 }

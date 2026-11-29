@@ -124,11 +124,11 @@ class NewsExcerptCompatibilityTest extends TestCase
         ])->assertCreated();
 
         $imageUrl = (string) $created->json('image');
-        $this->assertStringContainsString('/api/media/', $imageUrl);
+        $this->assertStringContainsString('/api/public/media/', $imageUrl);
         $this->assertSame($imageUrl, $this->getJson('/api/news')->json('0.image'));
 
         $mediaId = (int) DB::table('news')->where('title', 'Image Preview Test')->value('cover_media_id');
-        $preview = $this->get('/api/media/' . $mediaId)
+        $preview = $this->get('/api/public/media/' . $mediaId)
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg');
         ob_start();

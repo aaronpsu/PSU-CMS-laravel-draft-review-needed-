@@ -37,6 +37,15 @@
     var fileReadRequest = 0;
     var fileReadPending = false;
 
+    if (media) {
+      previewImage.addEventListener('error', function () {
+        previewImage.hidden = true;
+        var emptyPreview = preview.querySelector('.res-media-empty');
+        emptyPreview.textContent = 'Preview unavailable';
+        emptyPreview.hidden = false;
+      });
+    }
+
     document.title = (resourceId ? 'Edit ' : 'Upload ') + title + ' | PSU CMS';
     if (resourceId) {
       document.getElementById('uploadHeading').textContent = 'Edit ' + title;
@@ -155,7 +164,10 @@
 
     function loadRecord() {
       if (!resourceId) return Promise.resolve(null);
-      return api.get((media ? '/media/' : '/documents/') + encodeURIComponent(resourceId)).then(function (record) {
+      var path = media
+        ? '/media/' + encodeURIComponent(resourceId) + '/metadata'
+        : '/documents/' + encodeURIComponent(resourceId);
+      return api.get(path).then(function (record) {
         titleInput.value = record.title || record.fileName || '';
         description.value = record.description || '';
         if (media) {
@@ -168,7 +180,9 @@
             preview.querySelector('.res-media-empty').hidden = true;
           } else {
             previewImage.hidden = true;
-            preview.querySelector('.res-media-empty').hidden = false;
+            var emptyPreview = preview.querySelector('.res-media-empty');
+            emptyPreview.textContent = 'Preview unavailable';
+            emptyPreview.hidden = false;
           }
         } else {
           fileName.value = record.fileName || '';

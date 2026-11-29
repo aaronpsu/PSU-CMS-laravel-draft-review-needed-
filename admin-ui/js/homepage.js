@@ -80,9 +80,12 @@
   }
 
   function bannerImage(banner) {
-    return banner.image_url
-      ? el('img', { src: banner.image_url, alt: '', loading: 'lazy' })
-      : el('span', { text: 'No image' });
+    if (!banner.image_url) return el('span', { class: 'hp-image-unavailable', text: 'No image' });
+    var image = el('img', { src: banner.image_url, alt: '', loading: 'lazy' });
+    image.addEventListener('error', function () {
+      image.replaceWith(el('span', { class: 'hp-image-unavailable', text: 'Preview unavailable' }));
+    });
+    return image;
   }
 
   /* ======================================================================
@@ -273,6 +276,9 @@
 
     function showImage(src) {
       var img = el('img', { src: src, alt: 'Banner image preview' });
+      img.addEventListener('error', function () {
+        img.replaceWith(el('span', { class: 'hp-image-unavailable', text: 'Preview unavailable' }));
+      });
       preview.replaceChildren(img);
       hasImage = true;
     }

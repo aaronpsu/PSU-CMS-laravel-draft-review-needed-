@@ -104,6 +104,7 @@ Route::middleware([LocalPrototypeOnly::class, 'web', 'auth:web', 'cms.json', 'cm
 
     Route::get('/media', [CmsContentController::class, 'mediaIndex']);
     Route::post('/media', [CmsContentController::class, 'mediaStore']);
+    Route::get('/media/{id}/metadata', [CmsContentController::class, 'mediaMetadata'])->whereNumber('id');
     Route::put('/media/{id}', [CmsContentController::class, 'mediaUpdate'])->whereNumber('id');
     Route::delete('/media/{id}', [CmsContentController::class, 'mediaDestroy'])->whereNumber('id');
 

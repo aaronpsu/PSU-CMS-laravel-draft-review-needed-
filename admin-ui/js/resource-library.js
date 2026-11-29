@@ -220,6 +220,9 @@
       }
       if (preview.tagName === 'IMG') {
         preview.addEventListener('load', setDimensions);
+        preview.addEventListener('error', function () {
+          preview.replaceWith(el('span', { class: 'cms-thumb', 'aria-hidden': 'true' }));
+        });
         if (preview.complete) setDimensions();
       }
       row.appendChild(el('td', {}, [preview]));
@@ -263,6 +266,11 @@
       var thumbnail = file.url && file.available
         ? el('img', { src: file.url, alt: file.altText || '' })
         : el('span', { text: 'Preview unavailable' });
+      if (thumbnail.tagName === 'IMG') {
+        thumbnail.addEventListener('error', function () {
+          thumbnail.replaceWith(el('span', { text: 'Preview unavailable' }));
+        });
+      }
       return el('article', { class: 'cms-card res-media-card' }, [
         el('div', { class: 'res-media-thumb' }, [thumbnail]),
         el('h2', { class: 'res-media-name', text: file.title || file.fileName }),
