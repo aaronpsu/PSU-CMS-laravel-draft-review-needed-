@@ -10,7 +10,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <div class="site-header__brand">
-    <a class="brand" href="@/index.php" aria-label="Pangasinan State University, home">
+    <a class="brand" href="@/client-ui/home/home-screen.html" aria-label="Pangasinan State University, home">
       <img class="brand__seal" src="@/client-ui/assets/images/psu-logo.png" alt="" width="64" height="64">
       <span class="brand__text">
         <span class="brand__abbr">PSU</span>
@@ -28,7 +28,7 @@
       </button>
 
       <ul class="site-nav__list" id="site-nav-list">
-        <li><a class="site-nav__link" data-nav-id="home" href="@/index.php">Home</a></li>
+        <li><a class="site-nav__link" data-nav-id="home" href="@/client-ui/home/home-screen.html">Home</a></li>
 
         <li class="has-dropdown">
           <button class="site-nav__link" type="button" data-nav-id="news" aria-expanded="false" aria-haspopup="true">News
@@ -76,9 +76,9 @@
       </ul>
     </div>
 
-    <!-- Search uses the existing CMS search (index.php?q=...) -->
+    <!-- Search submits to the client-side search page. -->
     <div class="site-search" id="site-search" hidden>
-      <form class="site-search__form" role="search" method="get" action="@/index.php">
+      <form class="site-search__form" role="search" method="get" action="@/client-ui/search/search.html">
         <label class="visually-hidden" for="site-search-input">Search the website</label>
         <input id="site-search-input" class="site-search__input" type="search" name="q" maxlength="100" placeholder="Search news, events, programs…" autocomplete="off">
         <button class="site-search__submit" type="submit">Search</button>
