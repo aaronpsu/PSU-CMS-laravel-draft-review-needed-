@@ -61,7 +61,7 @@ The existing `site_header()` / `site_footer()` in `bootstrap.php` were left unto
 - **Contact form** posts to the Laravel API (`POST /api/contact-submissions`, throttled 5 per 15 min per IP) and loads campuses from `GET /api/contact/options`. Needs the API running on port 8001.
 - **"I'm not a robot" is a labelled demo checkbox, not a CAPTCHA.** Replace it with a server-verified service before production.
 - Success copy deliberately does not say a confirmation email was sent (the PDF wording does). Restore that wording once mail is connected.
-- Search controls submit to the existing `index.php?q=`; campus footer links also run that search because no campus pages exist. Social icons link to `#` until official URLs are provided.
+- The shared header's Home links open `home/home-screen.html`, and its Search form submits to `search/search.html?q=...`. Campus footer links still use `index.php?q=...` because no campus pages exist. Social icons link to `#` until official URLs are provided.
 - Contact nav link points to `client-ui/contact/contact.html`; change it in `includes/header.html` if the CMS contact page moves.
 - Serving `404.html` via Apache `ErrorDocument` needs root-absolute asset paths (the page uses relative paths).
 
